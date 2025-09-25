@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Game Speed Escape 🚗💨</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #222;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+    #gameArea {
+      width: 400px;
+      height: 600px;
+      background: #555;
+      position: relative;
+      overflow: hidden;
+      border: 3px solid #fff;
+      display: none;
+    }
+    .roadLine {
+      width: 10px;
+      height: 80px;
+      background: #fff;
+      position: absolute;
+      left: 195px;
+    }
+    #player {
+      width: 40px;
+      height: 70px;
+      background: red;
+      position: absolute;
+      bottom: 20px;
+      left: 180px;
+      border-radius: 5px;
+    }
+    .enemy {
+      width: 40px;
+      height: 70px;
+      background: blue;
+      position: absolute;
+      top: -100px;
+      border-radius: 5px;
+    }
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      color: white;
+      font-size: 20px;
+    }
+    #gameOver {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: yellow;
+      font-size: 32px;
+      display: none;
+      text-align: center;
+    }
+    #restartBtn {
+      margin-top: 15px;
+      padding: 8px 16px;
+      font-size: 18px;
+      border: none;
+      background: crimson;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #restartBtn:hover {
+      background: darkred;
+    }
+    #menu {
+      text-align: center;
+      color: white;
+    }
+    #menu h1 {
+      font-size: 36px;
+      margin-bottom: 20px;
+    }
+    #startBtn {
+      padding: 10px 20px;
+      font-size: 18px;
+      border: none;
+      background: limegreen;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #startBtn:hover {
+      background: green;
+    }
+  </style>
+</head>
+<body>
+  <div id="menu">
+    <h1>🚗 Speed Escape 🚗💨</h1>
+    <button id="startBtn">Mulai Game</button>
+  </div>
+
+  <div id="gameArea">
+    <div id="score">Score: 0</div>
+    <div id="gameOver">
+      GAME OVER<br>
+      <button id="restartBtn">Main Lagi</button>
+    </div>
+    <div id="player"></div>
+  </div>
+
+  <script>
+    const gameArea = document.getElementById("gameArea");
+    const player = document.getElementById("player");
+    const scoreEl = document.getElementById("score");
+    const gameOverEl = document.getElementById("gameOver");
+    const menu = document.getElementById("menu");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+
+    let playerX = 180;
+    let score = 0;
+    let gameRunning = false;
+    let enemySpawner;
+
+    // kontrol mobil
+    document.addEventListener("keydown", (e) => {
+      if (!gameRunning) return;
+      if (e.key === "ArrowLeft" && playerX > 20) {
+        playerX -= 20;
+      }
+      if (e.key === "ArrowRight" && playerX < 340) {
+        playerX += 20;
+      }
+      player.style.left = playerX + "px";
+    });
+
+    function createEnemy() {
+      let enemy = document.createElement("div");
+      enemy.classList.add("enemy");
+      enemy.style.left = Math.floor(Math.random() * 9) * 40 + "px"; 
+      gameArea.appendChild(enemy);
+
+      let enemyInterval = setInterval(() => {
+        if (!gameRunning) {
+          clearInterval(enemyInterval);
+          enemy.remove();
+          return;
+        }
+        let top = parseInt(window.getComputedStyle(enemy).getPropertyValue("top"));
+        if (top > 600) {
+          enemy.remove();
+          clearInterval(enemyInterval);
+          score++;
+          scoreEl.textContent = "Score: " + score;
+        } else {
+          enemy.style.top = top + 5 + "px";
+        }
+
+        // deteksi tabrakan
+        let playerRect = player.getBoundingClientRect();
+        let enemyRect = enemy.getBoundingClientRect();
+        if (!(playerRect.right < enemyRect.left ||
+              playerRect.left > enemyRect.right ||
+              playerRect.bottom < enemyRect.top ||
+              playerRect.top > enemyRect.bottom)) {
+          endGame();
+        }
+      }, 30);
+    }
+
+    function moveRoadLines() {
+      let lines = document.querySelectorAll(".roadLine");
+      lines.forEach(line => {
+        let top = parseInt(line.style.top);
+        if (top >= 600) {
+          line.style.top = "-80px";
+        } else {
+          line.style.top = top + 5 + "px";
+        }
+      });
+      if (gameRunning) requestAnimationFrame(moveRoadLines);
+    }
+
+    function startGame() {
+      menu.style.display = "none";
+      gameArea.style.display = "block";
+      score = 0;
+      scoreEl.textContent = "Score: 0";
+      playerX = 180;
+      player.style.left = playerX + "px";
+      gameOverEl.style.display = "none";
+      gameRunning = true;
+
+      // hapus musuh lama kalau ada
+      document.querySelectorAll(".enemy").forEach(e => e.remove());
+
+      // buat garis jalan
+      document.querySelectorAll(".roadLine").forEach(line => line.remove());
+      for (let i = 0; i < 5; i++) {
+        let line = document.createElement("div");
+        line.classList.add("roadLine");
+        line.style.top = (i * 150) + "px";
+        gameArea.appendChild(line);
+      }
+
+      // spawn musuh berkala
+      enemySpawner = setInterval(() => {
+        if (gameRunning) createEnemy();
+      }, 2000);
+
+      moveRoadLines();
+    }
+
+    function endGame() {
+      gameRunning = false;
+      gameOverEl.style.display = "block";
+      clearInterval(enemySpawner);
+    }
+
+    startBtn.addEventListener("click", startGame);
+    restartBtn.addEventListener("click", startGame);
+  </script>
+</body>
+</html>
